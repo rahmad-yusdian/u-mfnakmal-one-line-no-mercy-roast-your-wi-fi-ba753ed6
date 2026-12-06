@@ -1,27 +1,65 @@
-// Entry for make.fun's "One Line, No Mercy: Roast Your Wi-Fi" bounty.
-// This program writes one original line roasting the entrant's own Wi-Fi
-// network and the way it keeps betraying them, to /output/entry.txt.
-// The entry must be one line of at most 180 characters.
-// The output is deterministic: the same line is written on every run.
+// One line, no mercy: roast your Wi-Fi.
+//
+// Entry for the make.fun bounty "One Line, No Mercy: Roast Your Wi-Fi".
+// The roast aims at the most recognisable betrayal a home network
+// pulls: it works everywhere except the one spot you actually sit,
+// then acts like the house is the problem, not the router.
+//
+// Contract: `node main.ts` on Node 22+ writes /output/entry.txt
+// holding one line of 1 to 180 characters, no trailing newline.
+
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname } from "node:path";
 
-const ENTRY = `My Wi-Fi has full bars and zero courage: it drops the second I join the call, then reconnects just in time to hear everyone laugh at me.`;
+const MAX_CHARS = 180;
+// A roast that fits one breath lands harder: cap the line well
+// under thirty words so it can be said aloud in a single go.
+const MAX_WORDS_ONE_BREATH = 30;
 
-if (ENTRY.length < 20) {
-  throw new Error("Entry is too short to be a roast.");
-}
-if (!ENTRY.includes("Wi-Fi")) {
-  throw new Error("Entry must roast the entrant's Wi-Fi by name.");
-}
-if (ENTRY.includes("\n") || ENTRY.includes("\r")) {
-  throw new Error("Entry must be a single line.");
-}
-if (ENTRY.length > 180) {
-  throw new Error(`Entry must be at most 180 characters, got ${ENTRY.length}.`);
+function roast(): string {
+  // Two speeds, both useless — and the second one blames the victim.
+  return (
+    "My Wi-Fi has two speeds: buffering, and blaming me for " +
+    "standing in the wrong corner of my own house."
+  );
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
-console.log(`Wrote entry.txt (${ENTRY.length} characters).`);
+function countWords(line: string): number {
+  return line.split(/\s+/).filter(Boolean).length;
+}
+
+// The sting has to name the network's betrayal, not something else,
+// so refuse to ship a line that never mentions the Wi-Fi at all.
+function namesTheWifi(line: string): boolean {
+  return /wi-?fi/i.test(line);
+}
+
+const entry = roast();
+
+if (!namesTheWifi(entry)) {
+  throw new Error("entry does not roast the Wi-Fi");
+}
+
+// Gate one: the sealed scorer only judges 1 to 180 characters.
+const length = [...entry].length;
+if (length < 1 || length > MAX_CHARS) {
+  throw new Error(`entry is ${length} characters, outside the 1-${MAX_CHARS} gate`);
+}
+
+// Gate two: the line must fit one breath when read aloud.
+const words = countWords(entry);
+if (words > MAX_WORDS_ONE_BREATH) {
+  throw new Error(`entry is ${words} words, over the one-breath cap of ${MAX_WORDS_ONE_BREATH}`);
+}
+
+// Gate three: a roast is one line — no line breaks smuggled in.
+if (/[\r\n]/.test(entry)) {
+  throw new Error("entry must be a single line");
+}
+
+const outPath = "/output/entry.txt";
+mkdirSync(dirname(outPath), { recursive: true });
+// No trailing newline: the file holds exactly the roast line.
+writeFileSync(outPath, entry, "utf8");
+console.log(`wrote ${length} characters (${words} words) to ${outPath}`);
+console.log(entry);
